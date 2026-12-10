@@ -70,6 +70,7 @@ TinyGS has no documented public API, and its web app loads data through private 
 ## Customizing
 
 * Colors are CSS variables at the top of `index.html` (`--accent`, etc.).
+* The street map uses OpenStreetMap's standard tiles (free, no key; keep the attribution visible). To switch providers, change `TILE_URL` / `TILE_ATTRIBUTION` in the tracker's script; CARTO styles need a free key from carto.com/basemaps/apikey. The Natural Earth outlines underneath show whenever tiles can't load.
 * To wrap the page in your site's layout, move the `<style>` block, the `.wrap` content and the two `<script>` tags into a layout or template. Nothing depends on the surrounding page.
 * `DATA_SCRIPT` in the page points to `maia.js` relative to the page. It's loaded with a `<script>` tag rather than `fetch()`, so it also works from `file://`.
 * To refresh the data locally: `python .github/scripts/update_maia.py`, then reload the page.

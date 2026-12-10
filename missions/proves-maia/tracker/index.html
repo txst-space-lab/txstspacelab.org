@@ -66,6 +66,10 @@
 
     .sat-icon { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid #fff;
       box-shadow: 0 0 0 4px rgba(80,18,20,.25), 0 1px 6px rgba(0,0,0,.35); }
+    .trk-follow { background: var(--surface); border: 0.5px solid var(--rule-strong); border-radius: var(--radius);
+      padding: 6px 12px; font: 500 13px/1.2 var(--sans); color: var(--ink); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+    .trk-follow[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .leaflet-control-attribution { font-size: 11px; }
     .gs-icon { width: 11px; height: 11px; background: var(--ink); border: 2px solid #fff; transform: rotate(45deg); }
     @media (max-width: 600px) { .trk-table th:nth-child(2), .trk-table td:nth-child(2) { display: none; } }
     @media (max-width: 600px) { .trk-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .trk-card { padding: 12px; } .trk-card .v { font-size: 18px; } }
@@ -109,13 +113,14 @@
     <section style="padding-bottom: clamp(40px, 6vw, 64px);">
       <div class="container">
         <div id="notice" class="trk-notice" hidden></div>
-        <div id="map" role="img" aria-label="World map showing PROVES-Maia's current position and ground track"></div>
+        <div id="map" role="img" aria-label="World map showing PROVES-Maia's current position and ground track. Zoom in to see cities; use Follow Maia to keep the satellite centered."></div>
         <div class="trk-legend">
           <span><i style="background:var(--accent)"></i>Next orbit</span>
           <span><i style="background:#8a8a8a"></i>Last 45 minutes</span>
           <span><i style="background:rgba(80,18,20,.35)"></i>Radio footprint</span>
           <span><i style="background:rgba(26,26,26,.25);height:10px"></i>Night side</span>
           <span><i style="background:var(--ink);width:9px;height:9px;transform:rotate(45deg)"></i>San Marcos ground station</span>
+          <span style="margin-left:auto">Click the map, then scroll or pinch to zoom in on cities.</span>
         </div>
 
         <div class="trk-grid" style="margin-top: 22px;">
@@ -150,7 +155,7 @@
         <p>Positions are <em>predicted</em> in your browser with the SGP4 orbit model from the latest published orbital elements, which we refresh every two hours. They are not live telemetry from the spacecraft. Accuracy is typically within a few kilometers when the elements are fresh, and it gets worse as they age.</p>
         <p>Data: <a href="https://celestrak.org/" rel="external noopener" target="_blank">CelesTrak</a> (orbital elements from the U.S. Space Force) &middot;
           <a href="https://app.tinygs.com/satellite/PROVES_Maia" rel="external noopener" target="_blank">TinyGS</a> &middot;
-          Map outlines: <a href="https://www.naturalearthdata.com/" rel="external noopener" target="_blank">Natural Earth</a></p>
+          Map: &copy; <a href="https://www.openstreetmap.org/copyright" rel="external noopener" target="_blank">OpenStreetMap</a> contributors, outlines from <a href="https://www.naturalearthdata.com/" rel="external noopener" target="_blank">Natural Earth</a></p>
       </div></div>
     </section>
 
@@ -221,22 +226,70 @@
     }
 
     // ---------- map ----------
+    // Street map: OpenStreetMap's standard tiles (free, no key; attribution required by the OSM tile usage policy).
+    // To switch to CARTO's styles instead, get a free key at https://carto.com/basemaps/apikey and use e.g.
+    //   TILE_URL = "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=YOUR_KEY"
+    //   TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+    const MAX_ZOOM = 18;
+
     const WORLD = [[-62, -180], [78, 180]];
-    const map = L.map("map", { zoomSnap: 0.1, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1, attributionControl: false });
-    const fitWorld = () => { map.fitBounds(WORLD, { animate: false }); map.setMinZoom(map.getZoom()); map.setMaxZoom(map.getZoom() + 4); };
+    const map = L.map("map", { zoomSnap: 0.1, scrollWheelZoom: false, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1, worldCopyJump: false });
+    map.attributionControl.setPrefix(false);
+    let fittedOnce = false;
+    const fitWorld = () => {
+      const z = map.getBoundsZoom(WORLD);
+      map.setMinZoom(z);
+      if (!fittedOnce || map.getZoom() < z) { map.fitBounds(WORLD, { animate: false }); fittedOnce = true; }
+    };
     fitWorld();
+    map.setMaxZoom(MAX_ZOOM);
     window.addEventListener("resize", () => { map.invalidateSize(); fitWorld(); });
+    // Built-in outlines sit underneath the street map, so the page still has a map if tiles can't load
+    // (for example when the file is opened from disk, offline, or if the tile server is unreachable).
+    map.createPane("outlines").style.zIndex = 150;   // below the tile layer (z-index 200)
     if (window.MAIA_WORLD) {
-      L.geoJSON(window.MAIA_WORLD, { interactive: false,
+      L.geoJSON(window.MAIA_WORLD, { pane: "outlines", interactive: false,
         style: { color: "#c9c2b2", weight: 0.6, fillColor: "#f7f5ef", fillOpacity: 1 } }).addTo(map);
     }
+    L.tileLayer(TILE_URL, { maxZoom: MAX_ZOOM, noWrap: true, attribution: TILE_ATTRIBUTION }).addTo(map);
+    map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/">Natural Earth</a>');
+
+    // "Follow Maia" toggle: keeps the satellite centered. Dragging the map turns it off.
+    let following = false;
+    const FollowControl = L.Control.extend({
+      options: { position: "topright" },
+      onAdd() {
+        const b = L.DomUtil.create("button", "trk-follow");
+        b.type = "button"; b.textContent = "Follow Maia"; b.setAttribute("aria-pressed", "false");
+        L.DomEvent.disableClickPropagation(b);
+        L.DomEvent.on(b, "click", () => setFollow(!following));
+        this._btn = b; return b;
+      },
+    });
+    const followCtl = new FollowControl().addTo(map);
+    function setFollow(on) {
+      following = on;
+      followCtl._btn.setAttribute("aria-pressed", String(on));
+      followCtl._btn.textContent = on ? "Following Maia" : "Follow Maia";
+      if (on) {
+        const z = Math.max(map.getZoom(), 5);
+        map.setView(marker.getLatLng(), z);
+      }
+    }
+    map.on("dragstart", () => { if (following) setFollow(false); });
+    // Mouse-wheel zoom only after the map is clicked, so scrolling down the page doesn't get stuck on the map.
+    map.on("click focus", () => map.scrollWheelZoom.enable());
+    map.getContainer().addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
     const night = L.polygon([], { stroke: false, fillColor: "#1a1a1a", fillOpacity: 0.16, interactive: false }).addTo(map);
     const past = L.polyline([], { color: "#8a8a8a", weight: 2, dashArray: "4 6", interactive: false }).addTo(map);
     const future = L.polyline([], { color: "#501214", weight: 2.5, opacity: 0.9, interactive: false }).addTo(map);
     const footprint = L.circle([0, 0], { radius: 1, color: "#501214", weight: 1, opacity: 0.45, fillColor: "#501214", fillOpacity: 0.06, interactive: false }).addTo(map);
     const marker = L.marker([0, 0], { keyboard: false, zIndexOffset: 1000,
       icon: L.divIcon({ className: "", html: '<div class="sat-icon"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) })
-      .addTo(map).bindTooltip("PROVES-Maia", { direction: "top", offset: [0, -10] });
+      .addTo(map).bindTooltip("PROVES-Maia", { direction: "top", offset: [0, -10] })
+      .on("click", () => setFollow(true));
 
     // ---------- data ----------
     let orbit;
@@ -295,6 +348,7 @@
       const st = orbit.stateAt(now);
       if (!st) { notice("The orbit calculation failed. The orbital elements may be invalid.", true); return; }
       marker.setLatLng([st.lat, st.lon]);
+      if (following) map.panTo([st.lat, st.lon], { animate: true, duration: 0.8 });
       footprint.setLatLng([st.lat, st.lon]).setRadius(orbit.footprintRadius(st));
 
       $("lat").textContent = fmt.lat(st.lat);
