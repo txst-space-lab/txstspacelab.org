@@ -70,6 +70,10 @@
       padding: 6px 12px; font: 500 13px/1.2 var(--sans); color: var(--ink); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
     .trk-follow[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
     .leaflet-control-attribution { font-size: 11px; }
+    /* Hide hairline seams between map tiles (browsers soften tile edges at some zoom levels).
+       Blending stays within one zoom level's tiles, so zoom transitions aren't brightened. */
+    .leaflet-tile-container { isolation: isolate; }
+    .leaflet-tile-container img.leaflet-tile { mix-blend-mode: plus-lighter; }
     .gs-icon { width: 11px; height: 11px; background: var(--ink); border: 2px solid #fff; transform: rotate(45deg); }
     @media (max-width: 600px) { .trk-table th:nth-child(2), .trk-table td:nth-child(2) { display: none; } }
     @media (max-width: 600px) { .trk-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .trk-card { padding: 12px; } .trk-card .v { font-size: 18px; } }
