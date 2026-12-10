@@ -1,13 +1,28 @@
 {
   "name": "PROVES Maia",
-  "tle": [
-    "1 A1556U 98067YS  26343.77178452  .00045477  00000-0  76774-3 0  9997",
-    "2 A1556  51.6293 151.0501 0008731 130.9472 229.2274 15.51134084  1149"
-  ],
+  "omm": {
+    "OBJECT_NAME": "ISS OBJECT YS",
+    "OBJECT_ID": "1998-067YS",
+    "EPOCH": "2026-12-09T18:31:22.182528",
+    "MEAN_MOTION": 15.51134084,
+    "ECCENTRICITY": 0.00087312,
+    "INCLINATION": 51.6293,
+    "RA_OF_ASC_NODE": 151.0501,
+    "ARG_OF_PERICENTER": 130.9472,
+    "MEAN_ANOMALY": 229.2274,
+    "EPHEMERIS_TYPE": 0,
+    "CLASSIFICATION_TYPE": "U",
+    "NORAD_CAT_ID": 101556,
+    "ELEMENT_SET_NO": 999,
+    "REV_AT_EPOCH": 114,
+    "BSTAR": 0.00076773859,
+    "MEAN_MOTION_DOT": 0.00045477,
+    "MEAN_MOTION_DDOT": 0
+  },
   "norad_id": 101556,
   "source": {
-    "kind": "manual",
-    "label": "TLE for NORAD 101556 entered in config.json"
+    "kind": "official",
+    "label": "CelesTrak GP, NORAD 101556"
   },
   "deployed_utc": "2026-12-02T10:10:00Z",
   "notice": "PROVES-Maia hasn&rsquo;t made contact yet, so this map follows catalog object 101556, our best match from the ISS deployment. We&rsquo;ll confirm it once we hear from the satellite.",
@@ -17,5 +32,5 @@
     "lon": -97.9384,
     "alt_m": 180
   },
-  "updated_utc": "2026-12-10T18:21:07Z"
+  "updated_utc": "2026-12-10T18:27:24Z"
 }
