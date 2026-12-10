@@ -71,8 +71,7 @@
     .trk-follow[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
     .leaflet-control-attribution { font-size: 11px; }
     /* Hide hairline seams between map tiles (browsers soften tile edges at some zoom levels).
-       Blending stays within one zoom level's tiles, so zoom transitions aren't brightened. */
-    .leaflet-tile-container { isolation: isolate; }
+       Don't add "isolation: isolate" to the tile containers: it brings the seams back. */
     .leaflet-tile-container img.leaflet-tile { mix-blend-mode: plus-lighter; }
     .gs-icon { width: 11px; height: 11px; background: var(--ink); border: 2px solid #fff; transform: rotate(45deg); }
     @media (max-width: 600px) { .trk-table th:nth-child(2), .trk-table td:nth-child(2) { display: none; } }
