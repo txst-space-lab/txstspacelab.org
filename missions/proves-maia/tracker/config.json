@@ -1,0 +1,25 @@
+{
+  "_help": "Edit this file, then the 'Update PROVES Maia data' GitHub Action rebuilds maia.json. See README.md.",
+  "name": "PROVES Maia",
+  "norad_id": 101556,
+  "_norad_id_help": "101556 = Alpha-5 'A1556' (catalog name 'OBJECT YS', 1998-067YS). Confirm with your own receptions that this object is Maia.",
+  "preliminary_tle": [
+    "1 A1556U 98067YS  26343.77178452  .00045477  00000-0  76774-3 0  9997",
+    "2 A1556  51.6293 151.0501 0008731 130.9472 229.2274 15.51134084  1149"
+  ],
+  "_preliminary_tle_help": "Optional: [\"1 ....\", \"2 ....\"] pre-catalog TLE from NanoRacks/Voyager or your team. Used when norad_id is null or CelesTrak has no data for it yet.",
+  "stand_in_norad_id": 25544,
+  "stand_in_name": "International Space Station",
+  "deployed_utc": "2026-12-02T10:10:00Z",
+  "_deployed_utc_help": "Deployed from the ISS Dec 2, 2026, about 4:10 AM CT (10:10 UTC). Enables the 'Time in orbit' card.",
+  "notice": "PROVES-Maia hasn&rsquo;t made contact yet, so this map follows catalog object 101556, our best match from the ISS deployment. We&rsquo;ll confirm it once we hear from the satellite.",
+  "_notice_help": "Optional message shown above the tracker map (HTML allowed). Set to null to hide it, e.g. once contact confirms the NORAD ID.",
+  "satnogs_norad_id": null,
+  "_satnogs_norad_id_help": "NORAD ID SatNOGS uses for Maia (often a temporary 99xxx ID before cataloging). Leave null to skip ground-station stats.",
+  "ground_station": {
+    "name": "San Marcos, TX",
+    "lat": 29.8884,
+    "lon": -97.9384,
+    "alt_m": 180
+  }
+}

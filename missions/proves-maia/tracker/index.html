@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track PROVES-Maia &middot; Texas State University Space Lab</title>
+  <meta name="description" content="Where is PROVES-Maia right now? Live position, orbit details and upcoming passes over San Marcos for Texas State University's first spacecraft.">
+
+  <meta property="og:title" content="Track PROVES-Maia &middot; Texas State University Space Lab">
+  <meta property="og:description" content="Live position and upcoming passes for Texas State University's first spacecraft.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://txstspacelab.org/missions/proves-maia/tracker/">
+  <meta property="og:image" content="https://txstspacelab.org/images/mission-proves-maia.png">
+
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/style.css?v=2">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <style>
+    /* Tracker-only styles. Colors come from the site's design tokens in /css/style.css. */
+    .trk-head { padding: clamp(32px, 5vw, 56px) 0 clamp(18px, 3vw, 28px); }
+    .trk-head .page-title { margin-bottom: 10px; }
+    .trk-live { display: inline-flex; align-items: center; gap: 8px; }
+    .trk-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2f8f5b;
+      box-shadow: 0 0 0 0 rgba(47,143,91,.5); animation: trk-pulse 2s infinite; }
+    @keyframes trk-pulse { 70% { box-shadow: 0 0 0 7px rgba(47,143,91,0); } 100% { box-shadow: 0 0 0 0 rgba(47,143,91,0); } }
+    @media (prefers-reduced-motion: reduce) { .trk-live::before { animation: none; } }
+
+    .trk-notice { border: 0.5px solid var(--rule-strong); border-left: 3px solid var(--accent); background: var(--accent-bg);
+      color: var(--ink); border-radius: var(--radius); padding: 12px 16px; font-size: 14px; line-height: 1.55; margin: 0 0 18px; }
+    .trk-notice.is-bad { border-left-color: #b42318; background: #fdecea; }
+    .trk-notice[hidden] { display: none; }
+
+    #map { width: 100%; aspect-ratio: 16 / 9; max-height: 620px; min-height: 260px;
+      border-radius: var(--radius-lg); border: 0.5px solid var(--rule-strong); background: #e7ecef; }
+    .leaflet-container { font: inherit; }
+    .trk-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--ink-soft); margin: 10px 2px 0; }
+    .trk-legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+
+    .trk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .trk-card { background: var(--surface); border: 0.5px solid var(--rule-strong); border-radius: var(--radius-lg); padding: 14px 16px; }
+    .trk-card .k { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+    .trk-card .v { font-size: 22px; font-weight: 500; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .trk-card .s { font-size: 13px; color: var(--ink-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .trk-pill { display: inline-block; font-size: 13px; font-weight: 500; padding: 2px 10px; border-radius: 100px; }
+    .trk-pill.sun { background: #fff4d6; color: #7a5600; }
+    .trk-pill.ecl { background: #e8eaf3; color: #34406b; }
+    .trk-up { color: #2f8f5b; }
+
+    .trk-h2 { font-size: clamp(22px, 2.6vw, 28px); margin: 0 0 14px; }
+    .trk-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 0.5px solid var(--rule-strong);
+      border-radius: var(--radius-lg); overflow: hidden; font-size: 15px; }
+    .trk-table th, .trk-table td { text-align: left; padding: 11px 14px; border-bottom: 0.5px solid var(--rule); font-variant-numeric: tabular-nums; }
+    .trk-table th { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+    .trk-table tr:last-child td { border-bottom: 0; }
+    .trk-table .is-now td { color: #2f8f5b; font-weight: 500; }
+    .trk-note { font-size: 13px; color: var(--ink-soft); margin-top: 10px; }
+
+    .trk-fine { font-size: 13px; line-height: 1.6; color: var(--ink-soft); max-width: 760px; }
+    .trk-fine p + p { margin-top: 8px; }
+    .trk-fine a { text-decoration: underline; text-decoration-color: rgba(80,18,20,0.3); text-underline-offset: 2px; }
+
+    .sat-icon { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid #fff;
+      box-shadow: 0 0 0 4px rgba(80,18,20,.25), 0 1px 6px rgba(0,0,0,.35); }
+    .gs-icon { width: 11px; height: 11px; background: var(--ink); border: 2px solid #fff; transform: rotate(45deg); }
+    @media (max-width: 600px) { .trk-table th:nth-child(2), .trk-table td:nth-child(2) { display: none; } }
+    @media (max-width: 600px) { .trk-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .trk-card { padding: 12px; } .trk-card .v { font-size: 18px; } }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="/" class="brand" aria-label="Space Lab home">
+        <img src="/images/logo.png" alt="" class="brand-logo" aria-hidden="true">
+        <span class="brand-text">Space Lab</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary">
+        <button class="nav-toggle" aria-expanded="false" aria-controls="nav-list" aria-label="Toggle menu">
+          <span></span><span></span><span></span>
+        </button>
+        <ul id="nav-list" class="nav-list">
+          <li><a href="/about/">About</a></li>
+          <li><a href="/missions/" aria-current="page">Missions</a></li>
+          <li><a href="/team/">Team</a></li>
+          <li><a href="/news/">News</a></li>
+          <li><a href="/students/">Students</a></li>
+          <li><a href="/contact/">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="trk-head">
+      <div class="container">
+        <p class="eyebrow"><a href="/missions/proves-maia/" style="color: inherit;">PROVES-Maia</a> &middot; <span class="trk-live">Live tracker</span></p>
+        <h1 class="page-title">Where is PROVES-Maia?</h1>
+        <p class="page-lede">Texas State&rsquo;s first spacecraft circles Earth about every 93 minutes. This map shows where it is right now, and when it next passes over San Marcos.</p>
+      </div>
+    </section>
+
+    <section style="padding-bottom: clamp(40px, 6vw, 64px);">
+      <div class="container">
+        <div id="notice" class="trk-notice" hidden></div>
+        <div id="map" role="img" aria-label="World map showing PROVES-Maia's current position and ground track"></div>
+        <div class="trk-legend">
+          <span><i style="background:var(--accent)"></i>Next orbit</span>
+          <span><i style="background:#8a8a8a"></i>Last 45 minutes</span>
+          <span><i style="background:rgba(80,18,20,.35)"></i>Radio footprint</span>
+          <span><i style="background:rgba(26,26,26,.25);height:10px"></i>Night side</span>
+          <span><i style="background:var(--ink);width:9px;height:9px;transform:rotate(45deg)"></i>San Marcos ground station</span>
+        </div>
+
+        <div class="trk-grid" style="margin-top: 22px;">
+          <div class="trk-card"><div class="k">Latitude</div><div class="v" id="lat">&mdash;</div></div>
+          <div class="trk-card"><div class="k">Longitude</div><div class="v" id="lon">&mdash;</div></div>
+          <div class="trk-card"><div class="k">Altitude</div><div class="v" id="alt">&mdash;</div><div class="s" id="alt-mi"></div></div>
+          <div class="trk-card"><div class="k">Speed</div><div class="v" id="spd">&mdash;</div><div class="s" id="spd-mph"></div></div>
+          <div class="trk-card"><div class="k">Sunlight</div><div class="v" id="sun">&mdash;</div></div>
+          <div class="trk-card" id="age-card" hidden><div class="k">Time in orbit</div><div class="v" id="age">&mdash;</div><div class="s" id="orbits"></div></div>
+          <div class="trk-card"><div class="k">Orbital period</div><div class="v" id="period">&mdash;</div><div class="s" id="revs"></div></div>
+          <div class="trk-card"><div class="k">Inclination</div><div class="v" id="inc">&mdash;</div></div>
+          <div class="trk-card"><div class="k">Perigee / apogee</div><div class="v" id="pa">&mdash;</div></div>
+          <div class="trk-card"><div class="k" id="gs-k">From San Marcos</div><div class="v" id="look">&mdash;</div><div class="s" id="look-s"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="container">
+        <h2 class="trk-h2" id="passes-h">Next passes over San Marcos</h2>
+        <table class="trk-table">
+          <thead><tr><th>Rises</th><th>Duration</th><th>Highest point</th><th>Starts in</th></tr></thead>
+          <tbody id="passes"><tr><td colspan="4">Calculating&hellip;</td></tr></tbody>
+        </table>
+        <p class="trk-note">Times are Central Time. &ldquo;Highest point&rdquo; is the elevation above the horizon: higher passes are easier to hear.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container"><div class="trk-fine">
+        <p id="elements-line">Loading orbital elements&hellip;</p>
+        <p>Positions are <em>predicted</em> in your browser with the SGP4 orbit model from the latest published orbital elements, which we refresh every two hours. They are not live telemetry from the spacecraft. Accuracy is typically within a few kilometers when the elements are fresh, and it gets worse as they age.</p>
+        <p>Data: <a href="https://celestrak.org/" rel="external noopener" target="_blank">CelesTrak</a> (orbital elements from the U.S. Space Force) &middot;
+          <a href="https://app.tinygs.com/satellite/PROVES_Maia" rel="external noopener" target="_blank">TinyGS</a> &middot;
+          Map outlines: <a href="https://www.naturalearthdata.com/" rel="external noopener" target="_blank">Natural Earth</a></p>
+      </div></div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="/images/logo.png" alt="" class="brand-logo" aria-hidden="true">
+        <div>
+          <p class="footer-name">Texas State University Space Lab</p>
+          <p class="footer-affil">Department of Physics &middot; San Marcos, TX</p>
+        </div>
+      </div>
+
+      <nav class="footer-nav" aria-label="Footer">
+        <ul>
+          <li><a href="/about/">About</a></li>
+          <li><a href="/missions/">Missions</a></li>
+          <li><a href="/team/">Team</a></li>
+          <li><a href="/news/">News</a></li>
+          <li><a href="/students/">Students</a></li>
+          <li><a href="/contact/">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div class="footer-social">
+        <a href="https://github.com/txst-space-lab" aria-label="GitHub" rel="noopener external" target="_blank">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.18 1.18.92-.26 1.91-.39 2.9-.39.99 0 1.98.13 2.9.39 2.21-1.49 3.18-1.18 3.18-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.68.8.56C20.21 21.39 23.5 17.07 23.5 12 23.5 5.65 18.35.5 12 .5z"/>
+          </svg>
+        </a>
+        <a href="https://www.instagram.com/txstspacelab/" aria-label="Instagram" rel="noopener external" target="_blank">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5"/>
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor"/>
+          </svg>
+        </a>
+        <a href="mailto:rangelov@txstate.edu" aria-label="Email">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <path d="M3 7l9 6 9-6"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>&copy; <span id="current-year">2026</span> Texas State University Space Lab</p>
+      <p><a href="https://www.txst.edu/physics.html" rel="external noopener" target="_blank">Department of Physics</a> &middot; <a href="https://www.txst.edu/" rel="external noopener" target="_blank">Texas State University</a></p>
+    </div>
+  </footer>
+
+  <!-- Libraries are bundled in vendor/ (no CDNs or API keys). -->
+  <script src="vendor/leaflet.js"></script>
+  <script src="vendor/satellite.min.js"></script>
+  <script src="vendor/world.js"></script>
+  <script src="maia-core.js"></script>
+  <script>
+  (async () => {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const { fmt } = window.MaiaCore;
+
+    function notice(html, bad = false) {
+      const n = $("notice"); n.innerHTML = html; n.hidden = false; n.classList.toggle("is-bad", bad);
+    }
+
+    // ---------- map ----------
+    const WORLD = [[-62, -180], [78, 180]];
+    const map = L.map("map", { zoomSnap: 0.1, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1, attributionControl: false });
+    const fitWorld = () => { map.fitBounds(WORLD, { animate: false }); map.setMinZoom(map.getZoom()); map.setMaxZoom(map.getZoom() + 4); };
+    fitWorld();
+    window.addEventListener("resize", () => { map.invalidateSize(); fitWorld(); });
+    if (window.MAIA_WORLD) {
+      L.geoJSON(window.MAIA_WORLD, { interactive: false,
+        style: { color: "#c9c2b2", weight: 0.6, fillColor: "#f7f5ef", fillOpacity: 1 } }).addTo(map);
+    }
+    const night = L.polygon([], { stroke: false, fillColor: "#1a1a1a", fillOpacity: 0.16, interactive: false }).addTo(map);
+    const past = L.polyline([], { color: "#8a8a8a", weight: 2, dashArray: "4 6", interactive: false }).addTo(map);
+    const future = L.polyline([], { color: "#501214", weight: 2.5, opacity: 0.9, interactive: false }).addTo(map);
+    const footprint = L.circle([0, 0], { radius: 1, color: "#501214", weight: 1, opacity: 0.45, fillColor: "#501214", fillOpacity: 0.06, interactive: false }).addTo(map);
+    const marker = L.marker([0, 0], { keyboard: false, zIndexOffset: 1000,
+      icon: L.divIcon({ className: "", html: '<div class="sat-icon"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) })
+      .addTo(map).bindTooltip("PROVES-Maia", { direction: "top", offset: [0, -10] });
+
+    // ---------- data ----------
+    let orbit;
+    try {
+      orbit = MaiaCore.create(await MaiaCore.load("maia.js"));
+    } catch (e) {
+      notice("Orbit data isn&rsquo;t available right now. Please check back soon.", true);
+      $("passes").innerHTML = '<tr><td colspan="4">Waiting for orbit data.</td></tr>';
+      return;
+    }
+    const data = orbit.data, gs = orbit.groundStation;
+
+    L.marker([gs.lat, gs.lon], { keyboard: false,
+      icon: L.divIcon({ className: "", html: '<div class="gs-icon"></div>', iconSize: [11, 11], iconAnchor: [6, 6] }) })
+      .addTo(map).bindTooltip(`${gs.name} ground station`);
+    $("gs-k").textContent = `From ${gs.name}`;
+    $("passes-h").textContent = `Next passes over ${gs.name}`;
+
+    // ---------- static details ----------
+    $("period").textContent = `${fmt.num(orbit.periodMin, 1)} min`;
+    $("revs").textContent = `${fmt.num(1440 / orbit.periodMin, 1)} orbits a day`;
+    $("inc").textContent = `${fmt.num(orbit.inclination, 2)}°`;
+    $("pa").textContent = `${fmt.num(orbit.perigee, 0)} / ${fmt.num(orbit.apogee, 0)} km`;
+    $("age-card").hidden = !data.deployed_utc;
+
+    const src = data.source || {};
+    const ageH = (Date.now() - orbit.epoch) / 3600e3;
+    const ageTxt = ageH < 48 ? `${fmt.num(ageH, 1)} hours` : `${fmt.num(ageH / 24, 1)} days`;
+    const srcName = { official: `U.S. Space Force catalog object ${data.norad_id}, via CelesTrak`,
+                      manual: `U.S. Space Force catalog object ${data.norad_id}`,
+                      preliminary: "preliminary pre-catalog elements",
+                      standin: "International Space Station (stand-in)" }[src.kind] || "unknown source";
+    $("elements-line").innerHTML = `Orbital elements: ${srcName}, epoch ${fmt.utc(orbit.epoch)} (${ageTxt} old)` +
+      (data.updated_utc ? `, checked ${fmt.utc(new Date(data.updated_utc))}.` : ".");
+
+    if (src.kind === "standin") {
+      notice(`<strong>Approximate position.</strong> These are the International Space Station&rsquo;s orbital elements, which PROVES-Maia was deployed from. The two fly close together at first and drift apart over time.`);
+    } else if (ageH > 24 * 14) {
+      notice(`<strong>Old orbital elements (${ageTxt}).</strong> The predicted position may be off by hundreds of kilometers or more.`, true);
+    } else if (data.notice) {
+      notice(data.notice);
+    } else if (ageH > 24 * 3) {
+      notice(`The orbital elements are ${ageTxt} old, so the position is less accurate than usual.`);
+    }
+
+    // ---------- updates ----------
+    let passes = [];
+    function slow() {
+      const now = Date.now();
+      past.setLatLngs(orbit.track(now - 45 * 60e3, now));
+      future.setLatLngs(orbit.track(now, now + orbit.periodMin * 60e3));
+      night.setLatLngs(orbit.nightPolygon(new Date(now)));
+    }
+    function tick() {
+      const now = new Date();
+      const st = orbit.stateAt(now);
+      if (!st) { notice("The orbit calculation failed. The orbital elements may be invalid.", true); return; }
+      marker.setLatLng([st.lat, st.lon]);
+      footprint.setLatLng([st.lat, st.lon]).setRadius(orbit.footprintRadius(st));
+
+      $("lat").textContent = fmt.lat(st.lat);
+      $("lon").textContent = fmt.lon(st.lon);
+      $("alt").textContent = `${fmt.num(st.alt, 0)} km`;
+      $("alt-mi").textContent = `${fmt.num(st.alt * 0.621371, 0)} miles`;
+      $("spd").textContent = `${fmt.num(st.speed, 2)} km/s`;
+      $("spd-mph").textContent = `${fmt.num(st.speed * 2236.94, 0)} mph`;
+      $("sun").innerHTML = orbit.sunlit(st, now) ? '<span class="trk-pill sun">In sunlight</span>' : '<span class="trk-pill ecl">In Earth&rsquo;s shadow</span>';
+      if (data.deployed_utc) {
+        const ms = now - new Date(data.deployed_utc);
+        $("age").textContent = fmt.dur(ms);
+        $("orbits").textContent = `about ${fmt.num(ms / 60e3 / orbit.periodMin, 0)} orbits since deployment`;
+      }
+      const la = orbit.look(st);
+      if (la.el >= 0) {
+        $("look").innerHTML = '<span class="trk-up">Overhead now</span>';
+        $("look-s").textContent = `${fmt.num(la.el, 0)}° up, ${fmt.num(la.az, 0)}° azimuth, ${fmt.num(la.range, 0)} km away`;
+      } else {
+        $("look").textContent = "Below the horizon";
+        $("look-s").textContent = `${fmt.num(la.range, 0)} km away`;
+      }
+
+      if (!passes.length || now.getTime() > passes[0].los) passes = orbit.passes(now.getTime());
+      $("passes").innerHTML = passes.map(p => {
+        const live = p.aos <= now && now < p.los;
+        return `<tr class="${live ? "is-now" : ""}"><td>${p.inProgress ? "Now" : fmt.time(new Date(p.aos))}</td>` +
+          `<td>${fmt.dur(p.los - p.aos)}</td><td>${fmt.elev(p.maxEl)}</td><td>${live ? "Overhead now" : fmt.dur(p.aos - now)}</td></tr>`;
+      }).join("") || '<tr><td colspan="4">No passes in the next 48 hours.</td></tr>';
+    }
+    slow(); tick();
+    setInterval(tick, 1000);
+    setInterval(slow, 60e3);
+  })();
+  </script>
+  <script src="/js/script.js" defer></script>
+</body>
+</html>

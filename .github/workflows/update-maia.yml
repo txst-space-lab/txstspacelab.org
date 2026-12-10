@@ -1,0 +1,41 @@
+name: Update PROVES Maia data
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"     # every 2 hours (CelesTrak refreshes GP data about every 2 h)
+  workflow_dispatch:            # "Run workflow" button in the Actions tab
+  push:
+    paths:
+      - "missions/proves-maia/tracker/config.json"   # re-run right away when you edit the config
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-maia
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch orbital elements and ground-station stats
+        run: python .github/scripts/update_maia.py
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- missions/proves-maia/tracker/maia.json missions/proves-maia/tracker/maia.js && [ -z "$(git ls-files --others --exclude-standard missions/proves-maia/tracker/maia.json missions/proves-maia/tracker/maia.js)" ]; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add missions/proves-maia/tracker/maia.json missions/proves-maia/tracker/maia.js
+          git commit -m "Update PROVES Maia orbital data"
+          git push

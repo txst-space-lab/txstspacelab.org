@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PROVES-Maia &middot; Texas State University Space Lab</title>
-  <meta name="description" content="PROVES-Maia is a CubeSat being developed by Texas State University as part of the multi-university Pleiades Five Program, launching with NASA's CubeSat Launch Initiative.">
+  <meta name="description" content="PROVES-Maia is Texas State University's first spacecraft, a CubeSat built for the multi-university Pleiades Five Program. Launched to the ISS on October 13, 2026, it was deployed into orbit on December 2. Track it live.">
 
   <meta property="og:title" content="PROVES-Maia &middot; Texas State University Space Lab">
-  <meta property="og:description" content="A CubeSat developed in collaboration with five universities through the Pleiades Five Program.">
+  <meta property="og:description" content="Texas State University's first spacecraft is in orbit. See where PROVES-Maia is right now.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://txstspacelab.org/missions/proves-maia/">
   <meta property="og:image" content="https://txstspacelab.org/images/mission-proves-maia.png">
@@ -19,6 +19,30 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/css/style.css?v=2">
+  <style>
+    /* Live position strip (page-specific; filled in by /missions/proves-maia/tracker/maia-widget.js) */
+    .maia-live { background: var(--surface); border: 0.5px solid var(--rule-strong); border-radius: var(--radius-lg);
+      padding: clamp(18px, 3vw, 26px); max-width: 920px; margin: 0 auto; }
+    .maia-live-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 18px; }
+    .maia-live-head .eyebrow { margin: 0; display: inline-flex; align-items: center; gap: 8px; }
+    .maia-live-head .eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-soft); }
+    .maia-live.is-live .maia-live-head .eyebrow::before { background: #2f8f5b; animation: maia-pulse 2s infinite; }
+    @keyframes maia-pulse { 0% { box-shadow: 0 0 0 0 rgba(47,143,91,.5); } 70% { box-shadow: 0 0 0 7px rgba(47,143,91,0); } 100% { box-shadow: 0 0 0 0 rgba(47,143,91,0); } }
+    @media (prefers-reduced-motion: reduce) { .maia-live.is-live .maia-live-head .eyebrow::before { animation: none; } }
+    .maia-live-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 24px; }
+    @media (max-width: 760px) { .maia-live-grid { grid-template-columns: repeat(2, 1fr); } }
+    .maia-live-k { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+    .maia-live-v { font-size: 20px; font-weight: 500; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .maia-live-s { font-size: 13px; color: var(--ink-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .maia-live-foot { margin-top: 16px; font-size: 13px; color: var(--ink-soft); }
+    .maia-live.is-offline .maia-live-grid { display: none; }
+
+    .maia-timeline { list-style: none; padding: 0 !important; margin: 0 0 1em; border-left: 1px solid var(--rule-strong); }
+    .maia-timeline li { position: relative; padding: 0 0 18px 22px; margin: 0 !important; }
+    .maia-timeline li::before { content: ""; position: absolute; left: -5px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+    .maia-timeline li.is-current::before { box-sizing: border-box; background: var(--bg); border: 2px solid var(--accent); }
+    .maia-timeline time, .maia-timeline .when { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+  </style>
 </head>
 <body>
 
@@ -50,14 +74,28 @@
     <section class="mission-hero">
       <div class="container mission-hero-inner">
         <p class="eyebrow"><a href="/missions/" style="color: inherit;">Missions</a> &middot; Active</p>
-        <span class="mission-status status-dev">In development</span>
+        <span class="mission-status status-orbit">In orbit</span>
         <h1 class="page-title">PROVES-Maia</h1>
-        <p class="page-lede">A CubeSat being developed by Texas State as part of the multi-university Pleiades Five Program, with launch services provided by NASA&rsquo;s CubeSat Launch Initiative.</p>
+        <p class="page-lede">Texas State University&rsquo;s first spacecraft is in orbit. Built by Space Lab students for the multi-university Pleiades Five Program, PROVES-Maia launched to the International Space Station on October 13, 2026, and was deployed into orbit on December 2.</p>
       </div>
     </section>
 
     <section class="section" style="padding-top: 0;">
       <div class="container">
+        <div class="maia-live" data-maia-strip data-src="/missions/proves-maia/tracker/maia.js">
+          <div class="maia-live-head">
+            <p class="eyebrow">Where is Maia now?</p>
+            <a href="/missions/proves-maia/tracker/" class="btn btn-primary">Open the live map <span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <div class="maia-live-grid" aria-live="off">
+            <div><div class="maia-live-k">Over</div><div class="maia-live-v" data-maia="position">&mdash;</div><div class="maia-live-s" data-maia="sunlight"></div></div>
+            <div><div class="maia-live-k">Altitude</div><div class="maia-live-v" data-maia="altitude">&mdash;</div><div class="maia-live-s" data-maia="altitude-mi"></div></div>
+            <div><div class="maia-live-k">In orbit for</div><div class="maia-live-v" data-maia="age">&mdash;</div><div class="maia-live-s" data-maia="orbits"></div></div>
+            <div><div class="maia-live-k">Next pass over San Marcos</div><div class="maia-live-v" data-maia="pass">&mdash;</div><div class="maia-live-s" data-maia="pass-detail"></div></div>
+          </div>
+          <p class="maia-live-foot">Predicted from the latest published orbital elements and updated every second.</p>
+        </div>
+
         <figure class="inline-figure" style="max-width: 920px; margin-left: auto; margin-right: auto;">
           <img src="/images/proves-kits.png" alt="Five PROVES Kit CubeSats from Cal Poly Pomona's Pleiades Yearling fleet, lined up on a white surface for inspection.">
           <figcaption>The Pleiades Yearling fleet (PROVES Kits SN4, SN6, SN7, SN9, SN10), built by Cal Poly Pomona using the same satellite framework as the Pleiades Five missions.</figcaption>
@@ -73,7 +111,20 @@
           <p>Cal Poly Pomona leads the program and designed the satellite bus we&rsquo;re using. Their goal is to make a CubeSat kit that institutions without prior satellite experience can assemble and outfit with their own scientific payload &mdash; lowering the barrier to entry for university spaceflight.</p>
 
           <h2>Texas State&rsquo;s role</h2>
-          <p>Our team is responsible for assembling the Cal Poly Pomona satellite bus and integrating a scientific payload of our choosing. NASA is providing the launch through the CubeSat Launch Initiative.</p>
+          <p>Our team assembled the Cal Poly Pomona satellite bus and integrated a scientific payload of our choosing. NASA provided the launch through the CubeSat Launch Initiative.</p>
+
+          <h2>Mission timeline</h2>
+          <ol class="maia-timeline">
+            <li><span class="when">Fall 2023</span>The Pleiades Five team applies to NASA&rsquo;s CubeSat Launch Initiative.</li>
+            <li><time datetime="2026-03">March 2026</time>Students complete assembly in the Texas State clean room, and the satellite heads to NASA Johnson Space Center for vibration testing. <a href="/news/proves-maia-assembly-complete/">Read the story</a></li>
+            <li><time datetime="2026-10-13">October 13, 2026</time>PROVES-Maia launches to the International Space Station on a SpaceX Falcon 9.</li>
+            <li><time datetime="2026-12-02">December 2, 2026</time>PROVES-Maia is deployed from the ISS into its own orbit.</li>
+            <li class="is-current"><span class="when">Now</span>We&rsquo;re working to establish first contact with the satellite.</li>
+          </ol>
+
+          <h2>Help us listen for Maia</h2>
+          <p>PROVES-Maia transmits LoRa radio signals on 437.4&nbsp;MHz. Until we hear from it, every ground station that listens improves our chances.</p>
+          <p><a href="https://app.tinygs.com/satellite/PROVES_Maia" rel="external noopener" target="_blank">TinyGS</a>, a worldwide network of community-run LoRa ground stations, lists PROVES-Maia. If you run a station, check our <a href="/missions/proves-maia/tracker/">live tracker</a> to see where the satellite is. If you hear anything, please email us at <a href="mailto:rangelov@txstate.edu">rangelov@txstate.edu</a>.</p>
 
           <h2>Application materials</h2>
           <p>You can read our application to NASA&rsquo;s CubeSat Launch Initiative below.</p>
@@ -136,6 +187,9 @@
     </div>
   </footer>
 
+  <script src="/missions/proves-maia/tracker/vendor/satellite.min.js" defer></script>
+  <script src="/missions/proves-maia/tracker/maia-core.js" defer></script>
+  <script src="/missions/proves-maia/tracker/maia-widget.js" defer></script>
   <script src="/js/script.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,21 @@
+{
+  "name": "PROVES Maia",
+  "tle": [
+    "1 A1556U 98067YS  26343.77178452  .00045477  00000-0  76774-3 0  9997",
+    "2 A1556  51.6293 151.0501 0008731 130.9472 229.2274 15.51134084  1149"
+  ],
+  "norad_id": 101556,
+  "source": {
+    "kind": "manual",
+    "label": "TLE for NORAD 101556 entered in config.json"
+  },
+  "deployed_utc": "2026-12-02T10:10:00Z",
+  "notice": "PROVES-Maia hasn&rsquo;t made contact yet, so this map follows catalog object 101556, our best match from the ISS deployment. We&rsquo;ll confirm it once we hear from the satellite.",
+  "ground_station": {
+    "name": "San Marcos, TX",
+    "lat": 29.8884,
+    "lon": -97.9384,
+    "alt_m": 180
+  },
+  "updated_utc": "2026-12-10T18:21:07Z"
+}
