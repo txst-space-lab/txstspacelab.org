@@ -237,15 +237,29 @@
     const WORLD = [[-62, -180], [78, 180]];
     const map = L.map("map", { zoomSnap: 0.1, scrollWheelZoom: false, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1, worldCopyJump: false });
     map.attributionControl.setPrefix(false);
-    let fittedOnce = false;
+    // Fit the whole world on load and whenever the map changes size (window resize, phone rotation),
+    // unless the visitor has already zoomed or panned; then only the minimum zoom is updated.
+    let userMoved = false;
     const fitWorld = () => {
       const z = map.getBoundsZoom(WORLD);
       map.setMinZoom(z);
-      if (!fittedOnce || map.getZoom() < z) { map.fitBounds(WORLD, { animate: false }); fittedOnce = true; }
+      if (!userMoved || map.getZoom() < z) map.fitBounds(WORLD, { animate: false });
     };
     fitWorld();
     map.setMaxZoom(MAX_ZOOM);
-    window.addEventListener("resize", () => { map.invalidateSize(); fitWorld(); });
+    ["pointerdown", "wheel", "touchstart"].forEach(ev =>
+      map.getContainer().addEventListener(ev, () => { userMoved = true; }, { passive: true }));
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => { map.invalidateSize({ animate: false }); fitWorld(); }).observe(map.getContainer());
+    } else {
+      window.addEventListener("resize", () => { map.invalidateSize(); fitWorld(); });
+    }
+    // Leaflet shows hairline gaps between tiles at fractional zoom levels; overlap each tile by 1 px to hide them.
+    L.GridLayer.include({
+      _initTile: (function (orig) {
+        return function (tile) { orig.call(this, tile); const s = this.getTileSize(); tile.style.width = (s.x + 1) + "px"; tile.style.height = (s.y + 1) + "px"; };
+      })(L.GridLayer.prototype._initTile),
+    });
     // Built-in outlines sit underneath the street map, so the page still has a map if tiles can't load
     // (for example when the file is opened from disk, offline, or if the tile server is unreachable).
     map.createPane("outlines").style.zIndex = 150;   // below the tile layer (z-index 200)
