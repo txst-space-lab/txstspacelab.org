@@ -241,6 +241,7 @@
     // unless the visitor has already zoomed or panned; then only the minimum zoom is updated.
     let userMoved = false;
     const fitWorld = () => {
+      map.setMinZoom(0);                       // getBoundsZoom never returns less than the current minimum
       const z = map.getBoundsZoom(WORLD);
       map.setMinZoom(z);
       if (!userMoved || map.getZoom() < z) map.fitBounds(WORLD, { animate: false });
@@ -254,12 +255,6 @@
     } else {
       window.addEventListener("resize", () => { map.invalidateSize(); fitWorld(); });
     }
-    // Leaflet shows hairline gaps between tiles at fractional zoom levels; overlap each tile by 1 px to hide them.
-    L.GridLayer.include({
-      _initTile: (function (orig) {
-        return function (tile) { orig.call(this, tile); const s = this.getTileSize(); tile.style.width = (s.x + 1) + "px"; tile.style.height = (s.y + 1) + "px"; };
-      })(L.GridLayer.prototype._initTile),
-    });
     // Built-in outlines sit underneath the street map, so the page still has a map if tiles can't load
     // (for example when the file is opened from disk, offline, or if the tile server is unreachable).
     map.createPane("outlines").style.zIndex = 150;   // below the tile layer (z-index 200)
